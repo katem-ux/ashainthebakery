@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asha's Bakery - Interactive Learning Activity</title>
+<style>
+  /* ==========================================================================
+     1. THEME & CONTAINER STYLES
+     ========================================================================== */
+  :root {
+    --primary-yellow: #F4D03F;
+    --primary-red: #E74C3C;
+    --primary-orange: #E67E22;
+    --success-green: #2ECC71;
+    --dark-text: #2C3E50;
+    --shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #fcf8f2;
+    background-image: radial-gradient(#e8decb 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--dark-text);
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .activity-container {
+    width: 100%;
+    max-width: 1024px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ==========================================================================
+     2. INSTRUCTIONS AREA
+     ========================================================================== */
+  .instructions-box {
+    width: 100%;
+    background-color: #ffffff;
+    border: 3px solid var(--primary-yellow);
+    border-left: 8px solid var(--primary-red);
+    border-radius: 12px;
+    padding: 18px 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .instructions-box p {
+    margin: 0 0 10px 0;
+    line-height: 1.5;
+    font-size: 1rem;
+    color: #34495e;
+  }
+
+  .instructions-box p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ==========================================================================
+     3. MAIN WORKSPACE & IMAGE STAGING
+     ========================================================================== */
+  .workbench {
+    position: relative;
+    width: 1000px;
+    height: 680px;
+    border: 4px solid var(--primary-orange);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    background-color: #f4ece1;
+  }
+
+  .background-img {
+    width: 100%;
+    height: 562px;
+    object-fit: cover;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    pointer-events: none;
+    display: block;
+  }
+
+  .tray-area {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 118px;
+    background-color: rgba(255, 255, 255, 0.95);
+    border-top: 3px dashed var(--primary-yellow);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* ==========================================================================
+     4. DRAGGABLE SPEECH BUBBLES
+     ========================================================================== */
+  .speech-bubble {
+    position: absolute;
+    z-index: 10;
+    cursor: grab;
+    background-color: rgba(255, 255, 255, 0.96);
+    border: 3px solid var(--primary-red);
+    border-radius: 18px;
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--dark-text);
+    width: 175px;
+    text-align: center;
+    line-height: 1.3;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    touch-action: none;
+    transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.2s ease, transform 0.1s ease;
+  }
+
+  .speech-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 10px 10px 0;
+    border-style: solid;
+    border-color: var(--primary-red) transparent;
+    display: block;
+    width: 0;
+    transition: border-color 0.3s ease;
+  }
+
+  .speech-bubble.dragging {
+    cursor: grabbing;
+    opacity: 0.9;
+    transform: scale(1.05);
+    z-index: 100 !important;
+    box-shadow: 0 8px 20px rgba(231, 76, 60, 0.35);
+  }
+
+  /* Success state: Turns border & tail green */
+  .speech-bubble.matched {
+    border-color: var(--success-green) !important;
+    background-color: rgba(234, 250, 234, 0.96) !important;
+  }
+
+  .speech-bubble.matched::after {
+    border-color: var(--success-green) transparent !important;
+  }
+
+  /* Initial positions in tray */
+  #bubble-wages      { top: 578px; left: 15px; }
+  #bubble-leave      { top: 578px; left: 210px; }
+  #bubble-hours      { top: 578px; left: 405px; }
+  #bubble-tools      { top: 578px; left: 600px; }
+  #bubble-competitor { top: 578px; left: 795px; }
+
+</style>
+</head>
+<body>
+
+<div class="activity-container">
+
+  <!-- Instructions Box -->
+  <div class="instructions-box">
+    <p>An employee is a person who’s employed to work for a wage or salary under an employment agreement. Asha, who is in the image below, is an employee. Her speech bubbles explain why.</p>
+    <p><strong>Rearrange the speech bubbles so that they are next to an appropriate image in the bakery.</strong> As you do so, think about how these aspects show that Asha is an employee.</p>
+  </div>
+
+  <!-- Activity Workspace -->
+  <div class="workbench" id="workbench">
+    
+    <!-- Main Background Image -->
+    <img src="Asha in bakery.jpg" alt="Asha in the bakery" class="background-img" id="main-photo" onerror="this.onerror=null; this.src='Asha%20in%20bakery.jpg';">
+
+    <!-- Bottom Tray -->
+    <div class="tray-area"></div>
+
+    <!-- Draggable Speech Bubbles -->
+    <div class="speech-bubble" id="bubble-wages">
+      I get paid regular wages or salary
+    </div>
+
+    <div class="speech-bubble" id="bubble-leave">
+      I get paid leave and holidays
+    </div>
+
+    <div class="speech-bubble" id="bubble-hours">
+      I do not control my hours of work
+    </div>
+
+    <div class="speech-bubble" id="bubble-tools">
+      I use tools and equipment my employer has provided
+    </div>
+
+    <div class="speech-bubble" id="bubble-competitor">
+      I am not expected not to work for our competitors as well
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  /* ==========================================================================
+     PROXIMITY ENGINE & MATCH LOGIC
+     ========================================================================== */
+
+  // Target Hotspots coordinates relative to 1000x562 image canvas
+  const TARGET_ZONES = {
+    'bubble-hours':      [ { x: 120, y: 120 } ],                      // Wall Clock
+    'bubble-leave':      [ { x: 120, y: 390 }, { x: 120, y: 330 } ],  // Calendar
+    'bubble-wages':      [ { x: 660, y: 510 } ],                      // Payslip Document
+    'bubble-competitor': [ { x: 870, y: 190 } ],                      // "Best Bakery" Poster
+    'bubble-tools':      [                                             // Tools targets
+                           { x: 450, y: 440 },                        // Piping Bag Asha is holding
+                           { x: 230, y: 380 },                        // Knife rack on wall
+                           { x: 870, y: 410 },                        // Oven Gloves (Center/Top)
+                           { x: 870, y: 460 }                         // Oven Gloves (Center/Bottom)
+                         ]
+  };
+
+  // Generous proximity allowance (in pixels) for match detection
+  const MATCH_THRESHOLD = 160; 
+
+  const draggables = document.querySelectorAll('.speech-bubble');
+  const workbench = document.getElementById('workbench');
+
+  draggables.forEach(bubble => {
+    let active = false;
+    let currentX = 0;
+    let currentY = 0;
+    let initialX = 0;
+    let initialY = 0;
+    let xOffset = 0;
+    let yOffset = 0;
+
+    bubble.addEventListener('pointerdown', dragStart);
+    document.addEventListener('pointermove', drag);
+    document.addEventListener('pointerup', dragEnd);
+
+    function dragStart(e) {
+      if (e.target === bubble || bubble.contains(e.target)) {
+        active = true;
+        bubble.setPointerCapture(e.pointerId);
+        
+        initialX = e.clientX - xOffset;
+        initialY = e.clientY - yOffset;
+        
+        bubble.classList.add('dragging');
+      }
+    }
+
+    function drag(e) {
+      if (active) {
+        e.preventDefault();
+
+        currentX = e.clientX - initialX;
+        currentY = e.clientY - initialY;
+
+        xOffset = currentX;
+        yOffset = currentY;
+
+        setTranslate(currentX, currentY, bubble);
+      }
+    }
+
+    function dragEnd(e) {
+      if (!active) return;
+      
+      active = false;
+      bubble.classList.remove('dragging');
+
+      checkMatch(bubble);
+    }
+
+    function setTranslate(xPos, yPos, el) {
+      el.style.transform = `translate3d(${xPos}px, ${yPos}px, 0)`;
+    }
+  });
+
+  function checkMatch(bubble) {
+    const bubbleRect = bubble.getBoundingClientRect();
+    const benchRect = workbench.getBoundingClientRect();
+
+    // Center point of the bubble relative to the canvas
+    const bubbleCenter = {
+      x: (bubbleRect.left + bubbleRect.width / 2) - benchRect.left,
+      y: (bubbleRect.top + bubbleRect.height / 2) - benchRect.top
+    };
+
+    const targets = TARGET_ZONES[bubble.id];
+    if (!targets) return;
+
+    let isMatched = false;
+
+    for (let target of targets) {
+      const distance = Math.hypot(bubbleCenter.x - target.x, bubbleCenter.y - target.y);
+      if (distance <= MATCH_THRESHOLD) {
+        isMatched = true;
+        break;
+      }
+    }
+
+    if (isMatched) {
+      bubble.classList.add('matched');
+    } else {
+      bubble.classList.remove('matched');
+    }
+  }
+</script>
+
+</body>
+</html>
